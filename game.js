@@ -6,8 +6,8 @@ const minimap = $('minimap');
 const minimapCtx = minimap.getContext('2d');
 const bigmap = $('bigmap');
 const bigmapCtx = bigmap.getContext('2d');
-const W = canvas.width;
-const H = canvas.height;
+let W = canvas.width;
+let H = canvas.height;
 const TAU = Math.PI * 2;
 const CATEGORIES = {
   'Hotel':['#c9a45c','#8f713b','#3a2d1b'],
@@ -56,6 +56,17 @@ const state = {
   ambientNodes: null
 };
 const held = { forward:false, back:false, left:false, right:false };
+function resizeCanvas(){
+  const stage = $('stage');
+  const cw = stage ? stage.clientWidth : 0;
+  const ch = stage ? stage.clientHeight : 0;
+  if(!cw || !ch) return;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const scale = Math.min(dpr, 1280 / cw, 1600 / ch);
+  const w = Math.max(320, Math.round(cw * scale));
+  const h = Math.max(240, Math.round(w * ch / cw));
+  canvas.width = w; canvas.height = h; W = w; H = h;
+}
 let toastTimer = 0;
 
 function clamp(v,a,b){ return Math.max(a, Math.min(b, v)); }
@@ -979,6 +990,10 @@ function exposeTestApi(){
   };
 }
 async function init(){
+  resizeCanvas();
+  window.addEventListener('resize', resizeCanvas);
+  window.addEventListener('orientationchange', ()=>setTimeout(resizeCanvas, 60));
+  if(window.visualViewport) window.visualViewport.addEventListener('resize', resizeCanvas);
   bindEvents();
   exposeTestApi();
   requestAnimationFrame(frame);
