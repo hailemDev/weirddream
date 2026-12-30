@@ -508,7 +508,7 @@ function shoot(instant){
   return false;
 }
 function respawnMonsterIfNeeded(now){
-  if(state.monsterActive || !state.level || now < state.monsterRespawnAt) return;
+  if(state.completed || state.monsterActive || !state.level || now < state.monsterRespawnAt) return;
   const far = farthestCell(state.level, state.adjacency, playerCell(), state.level.exit);
   state.monsterCell = far.slice();
   state.monsterPos = {x:far[0]+0.5, y:far[1]+0.5};
@@ -660,7 +660,8 @@ function render(now){
   const dirX = Math.cos(state.angle), dirY = Math.sin(state.angle);
   const planeLen = state.running && state.moveAnim ? 0.80 : 0.66;
   const planeX = -dirY*planeLen, planeY = dirX*planeLen;
-  const invDet = 1 / Math.max(0.0001, planeX*dirY - dirX*planeY);
+  const det = planeX*dirY - dirX*planeY;
+  const invDet = Math.abs(det) < 1e-6 ? 0 : 1/det;
   const cols = Math.floor(W/2);
   const zBuffer = new Array(cols).fill(99);
 
