@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#100d0a">
+<title>WeirdDream — 1000 niveles</title>
+<meta name="description" content="Juego de terror dreamcore en primera persona con 1000 niveles. Encuentra la salida ámbar antes de que la criatura te alcance.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23100d0a'/%3E%3Cpath d='M12 18 L20 46 L28 28 L36 46 L44 18 L52 18 L42 52 L28 34 L14 52 Z' fill='%23f2c14e'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<main id="app" class="home-mode">
+  <section id="stage" aria-label="Vista del nivel">
+    <canvas id="view" width="640" height="360"></canvas>
+    <div id="flash" aria-hidden="true"></div>
+    <div id="hurt" aria-hidden="true"></div>
+
+    <div id="hud" hidden>
+      <div class="hud-left">
+        <div id="levelBadge">Nivel 1 de 1000</div>
+        <div id="levelName">Cargando…</div>
+        <div id="monsterState">Ella está lejos</div>
+      </div>
+      <div class="hud-right">
+        <button id="mapBtn" type="button" class="icon-btn" aria-label="Ver mapa">Mapa</button>
+        <button id="soundBtn" type="button" class="icon-btn" aria-label="Activar o silenciar sonido">Sonido</button>
+        <button id="homeBtn" type="button" class="icon-btn" aria-label="Volver al inicio">Salir</button>
+        <canvas id="minimap" width="132" height="132" aria-label="Minimapa"></canvas>
+      </div>
+    </div>
+
+    <div id="toast" role="status" aria-live="polite"></div>
+
+    <div id="controls" hidden>
+      <div class="control-group left-controls">
+        <button id="turnLeftBtn" type="button" class="round-btn" aria-label="Girar a la izquierda">‹</button>
+        <button id="turnRightBtn" type="button" class="round-btn" aria-label="Girar a la derecha">›</button>
+      </div>
+      <div class="control-group center-controls">
+        <button id="forwardBtn" type="button" class="main-btn" aria-label="Avanzar">Avanzar</button>
+        <button id="backBtn" type="button" class="small-btn" aria-label="Retroceder">Atrás</button>
+      </div>
+      <div class="control-group right-controls">
+        <button id="shootBtn" type="button" class="shoot-btn" aria-label="Disparar">Disparar</button>
+        <button id="runBtn" type="button" class="small-btn toggle" aria-pressed="false">Correr</button>
+        <button id="lightBtn" type="button" class="small-btn toggle" aria-pressed="false">Luz</button>
+      </div>
+    </div>
+
+    <section id="homePanel" class="panel home-panel" aria-label="Inicio">
+      <p class="eyebrow">terror dreamcore · primera persona</p>
+      <h1>WeirdDream</h1>
+      <p class="subtitle">1000 lugares imposibles. Encuentra la puerta ámbar y sigue adelante. Si ves dos ojos ámbar, dispara o corre.</p>
+      <div class="stats" id="stats">1000 niveles · 10 tipos de lugar</div>
+      <button id="playBtn" type="button" class="big-btn">Jugar</button>
+      <button id="continueBtn" type="button" class="secondary-btn" hidden>Seguir donde iba</button>
+
+      <div class="level-picker">
+        <label for="levelRange">Elige un nivel</label>
+        <div class="picker-row">
+          <button id="levelMinus10" type="button">−10</button>
+          <input id="levelNumber" type="number" min="1" max="1000" value="1" inputmode="numeric" aria-label="Número de nivel">
+          <button id="levelPlus10" type="button">+10</button>
+        </div>
+        <input id="levelRange" type="range" min="1" max="1000" value="1" aria-label="Selector de nivel">
+        <div id="selectedLevel" class="selected-level">Nivel 1</div>
+        <label for="categorySelect">Ir a un tipo de lugar</label>
+        <select id="categorySelect"></select>
+      </div>
+
+      <div class="howto">
+        <div><strong>Girar:</strong> botones ‹ › o desliza en la pantalla</div>
+        <div><strong>Moverse:</strong> Avanzar y Atrás, o flechas / WASD</div>
+        <div><strong>Disparar:</strong> botón rojo o Espacio, si está cerca</div>
+      </div>
+      <p id="loadError" class="error" role="alert"></p>
+    </section>
+
+    <section id="introPanel" class="panel modal-panel" hidden aria-label="Inicio del nivel">
+      <p class="eyebrow" id="introBadge">Nivel 1 de 1000</p>
+      <h2 id="introName">Nivel</h2>
+      <p id="introMeta"></p>
+      <p class="objective">Busca la <strong>puerta ámbar</strong>. La criatura de ojos ámbar te persigue: si llega a ti, vuelves a empezar el nivel.</p>
+      <button id="startBtn" type="button" class="big-btn">Empezar</button>
+      <button id="introHomeBtn" type="button" class="text-btn">Volver al inicio</button>
+    </section>
+
+    <section id="completePanel" class="panel modal-panel" hidden aria-label="Nivel completado">
+      <p class="eyebrow">Nivel superado</p>
+      <h2 id="completeTitle">Lo lograste</h2>
+      <p id="completeText"></p>
+      <button id="nextBtn" type="button" class="big-btn">Siguiente nivel</button>
+      <button id="replayBtn" type="button" class="secondary-btn">Jugar este otra vez</button>
+      <button id="completeHomeBtn" type="button" class="text-btn">Volver al inicio</button>
+    </section>
+
+    <section id="mapPanel" class="panel modal-panel" hidden aria-label="Mapa del nivel">
+      <p class="eyebrow">Mapa</p>
+      <h2 id="mapTitle">Nivel</h2>
+      <canvas id="bigmap" width="420" height="420"></canvas>
+      <div class="legend"><span class="dot you"></span> Tú <span class="dot monster"></span> Ella <span class="dot exit"></span> Salida</div>
+      <button id="closeMapBtn" type="button" class="big-btn">Cerrar mapa</button>
+    </section>
+
+    <section id="caughtPanel" class="panel modal-panel danger-panel" hidden aria-label="La criatura te alcanzó">
+      <p class="eyebrow">Te alcanzó</p>
+      <h2>Ella te encontró</h2>
+      <p>Empiezas este nivel otra vez. La salida sigue ahí.</p>
+      <button id="retryBtn" type="button" class="big-btn">Intentarlo otra vez</button>
+    </section>
+  </section>
+</main>
+<script src="game.js" defer></script>
+</body>
+</html>
