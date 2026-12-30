@@ -952,6 +952,8 @@ function exposeTestApi(){
     shoot: ()=>({shot:shoot(true), state:getPublicState()}),
     solveCurrent: ()=>{
       if(!state.level) return null;
+      const wasMonsterActive=state.monsterActive;
+      state.monsterActive=false;
       const path=bfsPath(state.level, state.adjacency, playerCell(), state.level.exit);
       let steps=[];
       for(let i=1;i<path.length;i++){
@@ -969,6 +971,7 @@ function exposeTestApi(){
         if(!moved) break;
         if(state.completed) break;
       }
+      if(!state.completed) state.monsterActive=wasMonsterActive;
       return {steps, state:getPublicState()};
     },
     counts: ()=>({total:state.levels.length, categories:[...new Set(state.levels.map(l=>l.category))].length})
